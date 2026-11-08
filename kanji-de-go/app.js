@@ -85,18 +85,22 @@ async function reportAdventure() {
 const DAILY_ADVENTURE_KEY = "kanji-de-go-daily-adventure";
 const DAILY_TREASURE_KEY = "kanji-de-go-daily-treasure";
 const CSV_SOURCE_PATHS = ["kanji-mistakes.csv", "data/kanji-mistakes.csv"];
-const MAX_DAILY_QUESTIONS = 5;
+const MAX_DAILY_QUESTIONS = 10;
+const DAILY_SET_KEY = "kanji-de-go-daily-set-v1";
+let testDailySet = null;
+// Backup ID validation uses the loaded CSV master, including later CSV additions.
+let backupMasterIds = null;
 const DEFAULT_TIME_LIMIT = 60;
 const MAX_ANSWER_ATTEMPTS = 3;
 const TREASURE_CARDS = [
   { id: "kotowaza_001", title: "継続は力なり", reading: "けいぞくはちからなり", meaning: "こつこつ続けると、大きな力になるということ。", comment: "今日もクリア、えらい！" },
-  { id: "kotowaza_002", title: "塵も積もれば山となる", reading: "ちりもつもればやまとなる", meaning: "小さなことでも、積み重なると大きなものになるということ。", comment: "毎日の5問が力になるよ！" },
+  { id: "kotowaza_002", title: "塵も積もれば山となる", reading: "ちりもつもればやまとなる", meaning: "小さなことでも、積み重なると大きなものになるということ。", comment: "毎日の練習が力になるよ！" },
   { id: "kotowaza_003", title: "急がば回れ", reading: "いそがばまわれ", meaning: "急ぐときほど、安全で確かな方法を選ぶ方がよいということ。", comment: "ていねいに思い出せたね！" },
   { id: "kotowaza_004", title: "七転び八起き", reading: "ななころびやおき", meaning: "何度失敗しても、くじけずに立ち上がること。", comment: "リトライする力も大切！" },
   { id: "kotowaza_005", title: "石の上にも三年", reading: "いしのうえにもさんねん", meaning: "つらくても続けていれば、やがて成果が出るということ。", comment: "続けた分だけ強くなるよ！" },
   { id: "kotowaza_006", title: "好きこそ物の上手なれ", reading: "すきこそもののじょうずなれ", meaning: "好きなことは熱心に取り組めるので、上達しやすいということ。", comment: "楽しみながら進もう！" },
   { id: "kotowaza_007", title: "失敗は成功のもと", reading: "しっぱいはせいこうのもと", meaning: "失敗から学ぶことで、次の成功につながるということ。", comment: "間違いも力に変えられたね！" },
-  { id: "kotowaza_008", title: "千里の道も一歩から", reading: "せんりのみちもいっぽから", meaning: "大きな目標も、まず小さな一歩から始まるということ。", comment: "今日の5問も大事な一歩！" },
+  { id: "kotowaza_008", title: "千里の道も一歩から", reading: "せんりのみちもいっぽから", meaning: "大きな目標も、まず小さな一歩から始まるということ。", comment: "今日の練習も大事な一歩！" },
   { id: "kotowaza_009", title: "習うより慣れよ", reading: "ならうよりなれよ", meaning: "説明を聞くだけでなく、実際に何度もやることが大切だということ。", comment: "今日もしっかり練習できたね！" },
   { id: "kotowaza_010", title: "為せば成る", reading: "なせばなる", meaning: "強い気持ちで取り組めば、やりとげられるということ。", comment: "最後までやりきったね！" },
   { id: "kotowaza_011", title: "雨垂れ石を穿つ", reading: "あまだれいしをうがつ", meaning: "小さな努力でも、長く続ければ大きな成果になるということ。", comment: "少しずつでも確実に前進！" },
@@ -219,6 +223,8 @@ const SAMPLE_DATA = [
   }
 ];
 
+const IMPORT_JOURNAL_KEY = "kanji-de-go-import-journal-v4";
+recoverBackupImport();
 const app = document.querySelector("#app");
 
 let learningData = [];
@@ -277,6 +283,7 @@ async function loadLearningData() {
   const csvResult = await loadCsvMasterRecords({ forStartup: true });
 
   if (csvResult.ok) {
+    backupMasterIds = new Set(csvResult.records.map(record => record.id));
     const merged = mergeMasterRecords(savedData, csvResult.records);
     saveLearningData(merged.data);
     return merged.data;
@@ -584,18 +591,30 @@ function buildCompactSaveData() {
   const progress = {};
   const currentRecords = loadSavedLearningData();
   normalizeRecords(currentRecords.length > 0 ? currentRecords : learningData).forEach((record) => {
-    if (!hasNonInitialProgress(record)) return;
+    if (!hasNonInitialProgress(record) && !record.last_had_retry && !record.retry_miss_count) return;
     progress[record.id] = [
       record.review_stage,
       record.correct_streak,
       record.miss_count,
       record.next_review_date,
-      statusToCode(record.status)
+      statusToCode(record.status), record.last_had_retry ? 1 : 0, record.retry_miss_count
     ];
   });
 
+  const daily = loadDailySet();
+  const retry = loadRetryState({preserveDate:true});
+  if (daily) {
+    daily.newIds ||= [];
+    daily.carryIds ||= [];
+    daily.mistakeIds ||= [];
+    daily.results ||= emptyDailyResults(daily.date);
+    daily.finishedDate ||= "";
+    retry.pendingIds = [...new Set([...retry.pendingIds, ...daily.answeredIds.filter(id => !daily.correctIds.includes(id))])];
+    if (retry.date < daily.date) retry.date = daily.date;
+  }
   return {
-    v: 3,
+    v: 4,
+    t: todayString(), d: daily, r: retry, c: getDailyCompletedDate(),
     u: currentUserName || getStoredUserName(),
     s: loadStreakState(),
     p: progress
@@ -620,38 +639,105 @@ function codeToStatus(code) {
   return Number(code) === 1 ? "graduated" : "active";
 }
 
-function applyCompactSaveData(saveData) {
-  if (IS_TEST_MODE) {
-    throw new Error("Import is disabled in test mode");
+// Recover a committed import before any application state is read.
+function recoverBackupImport() {
+  if (IS_TEST_MODE) return;
+  const raw = localStorage.getItem(IMPORT_JOURNAL_KEY);
+  if (!raw) return;
+  const entries = JSON.parse(raw);
+  const allowed = [STORAGE_KEY,USER_NAME_KEY,STREAK_STORAGE_KEY,DAILY_SET_KEY,RETRY_STORAGE_KEY,DAILY_COMPLETED_KEY];
+  if (!Array.isArray(entries) || entries.some(e => !Array.isArray(e) || !allowed.includes(e[0]) || (e[1] !== null && typeof e[1] !== "string"))) throw new Error("復元保存記録が不正です。");
+  for (const [k,v] of entries) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k,v); }
+  localStorage.removeItem(IMPORT_JOURNAL_KEY);
+}
+function applyCompactSaveData(data) {
+  if (IS_TEST_MODE) throw new Error("Import is disabled in test mode");
+  const fail = () => {throw new Error("バックアップの構造・日付・進捗が不正です。既存データは保持しました。");};
+  const obj = x => x && typeof x === "object" && !Array.isArray(x);
+  const day = x => typeof x === "string" && Number.isFinite(LearningStreak.dayNumber(x));
+  const num = x => Number.isSafeInteger(x) && x >= 0;
+  const ids = x => Array.isArray(x) && x.every(i => typeof i === "string" && i.length) && new Set(x).size === x.length;
+  if (!obj(data) || ![1,2,3,4].includes(data.v) || !obj(data.p) || (data.u !== undefined && typeof data.u !== "string")) fail();
+  if (data.v >= 2) LearningStreak.validate(data.s,data.v >= 3);
+  for (const p of Object.values(data.p)) if (!Array.isArray(p) || ![5,7].includes(p.length) || !p.slice(0,3).every(num) || p[0]>6 || !day(p[3]) || ![0,1].includes(p[4]) || (p.length===7 && (![0,1].includes(p[5]) || !num(p[6])))) fail();
+  const input = JSON.parse(JSON.stringify(data));
+  let d = input.v===4 ? input.d : null, r = input.v===4 ? input.r : null;
+  if (input.v===4) {
+    if (!day(input.t) || input.t>todayString() || (input.c!=="" && (!day(input.c) || input.c>input.t))) fail();
+    if (!obj(r) || !day(r.date) || r.date>input.t || !ids(r.pendingIds) || !ids(r.tomorrowIds) || !obj(r.attemptsById) || !Object.values(r.attemptsById).every(num)) fail();
+    if (d!==null) {
+      if (!obj(d) || !day(d.date) || d.date>input.t || !ids(d.ids) || d.ids.length>10) fail();
+      for (const k of ['newIds','carryIds','answeredIds','correctIds','mistakeIds']) if (!ids(d[k]) || d[k].some(id=>!d.ids.includes(id))) fail();
+      if (d.correctIds.some(id=>!d.answeredIds.includes(id)) || r.pendingIds.some(id=>!d.answeredIds.includes(id) || d.correctIds.includes(id)) || d.answeredIds.some(id=>!d.correctIds.includes(id) && !r.pendingIds.includes(id))) fail();
+      const p=d.inProgress;
+      if (p!=null && (!obj(p) || !d.ids.includes(p.id) || d.correctIds.includes(p.id) || typeof p.isRetry!=="boolean" || !num(p.attemptCount) || p.attemptCount>2 || typeof p.hadAnswer!=="boolean")) fail();
+      const z=d.results;
+      if (!obj(z) || !day(z.date) || z.date>input.t || !num(z.score) || !num(z.combo)) fail();
+      for (const k of ['normalCorrectIds','retrySuccessIds','answeredIds','tomorrowIds']) if (!ids(z[k]) || z[k].some(id=>!d.ids.includes(id))) fail();
+      if (d.finishedDate && (!day(d.finishedDate) || !isDailySetCleared(d))) fail();
+      if (input.c===d.date && !isDailySetCleared(d)) fail();
+      if (d.finishedDate && (d.finishedDate !== d.date || input.c < d.finishedDate)) fail();
+      if (r.date < d.date || d.newIds.some(id=>d.carryIds.includes(id))) fail();
+      if (p && (p.isRetry ? !r.pendingIds.includes(p.id) : d.answeredIds.includes(p.id))) fail();
+      if (z.normalCorrectIds.some(id=>!z.answeredIds.includes(id)) || z.retrySuccessIds.some(id=>!z.answeredIds.includes(id) || !d.correctIds.includes(id))) fail();
+    }
   }
-
-  if (!saveData || ![1, 2, 3].includes(saveData.v) || typeof saveData.p !== "object" || saveData.p === null || Array.isArray(saveData.p)) {
-    throw new Error("Unsupported save data");
+  if (input.v===4 && input.c && !input.s.f.includes(input.c)) fail();
+  // Read existing state without the normal loaders' corruption cleanup side effects.
+  let saved, retry;
+  try {
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    if (!Array.isArray(saved) || saved.some(q=>!obj(q))) fail();
+    const rawRetry = JSON.parse(localStorage.getItem(RETRY_STORAGE_KEY) || "null");
+    if (rawRetry && (!obj(rawRetry) || !ids(rawRetry.pendingIds) || !obj(rawRetry.attemptsById) || !ids(rawRetry.tomorrowIds))) fail();
+    retry = rawRetry || getEmptyRetryState();
+    const rawStreak = localStorage.getItem(STREAK_STORAGE_KEY);
+    if (rawStreak) LearningStreak.validate(JSON.parse(rawStreak));
+    const completed = getDailyCompletedDate();
+    if (completed && !day(completed)) fail();
+  } catch { throw new Error("既存の保存データを安全に読み取れないため復元を中止しました。"); }
+  const records=normalizeRecords(saved.length?saved:learningData), known=backupMasterIds || new Set(records.map(q=>q.id));
+  const missing=new Set(Object.keys(input.p).filter(id=>!known.has(id)));
+  const filter = list => list.filter(id=>{if(!known.has(id))missing.add(id);return known.has(id);});
+  if (r) {
+    if(d) {
+      for(const k of ['ids','newIds','carryIds','answeredIds','correctIds','mistakeIds']) d[k]=filter(d[k]);
+      for(const k of ['normalCorrectIds','retrySuccessIds','answeredIds','tomorrowIds']) d.results[k]=filter(d.results[k]);
+      if(d.inProgress && !known.has(d.inProgress.id)) d.inProgress=null;
+    }
+    r.pendingIds=filter(r.pendingIds);r.tomorrowIds=filter(r.tomorrowIds);
+    filter(Object.keys(r.attemptsById));
+    r.attemptsById=Object.fromEntries(Object.entries(r.attemptsById).filter(([id])=>known.has(id)));
+    if(missing.size && d){d.finishedDate="";input.c="";}
   }
-
-  if (saveData.v >= 2) LearningStreak.validate(saveData.s, saveData.v === 3);
-
-  if (typeof saveData.u === "string" && saveData.u.trim()) {
-    saveUserName(saveData.u.trim());
-  }
-
-  const progressById = saveData.p;
-  const currentRecords = loadSavedLearningData();
-  learningData = normalizeRecords(currentRecords.length > 0 ? currentRecords : learningData).map((record) => {
-    const progress = progressById[record.id];
-    if (!Array.isArray(progress)) return record;
-
-    return {
-      ...record,
-      review_stage: Number(progress[0]) || 0,
-      correct_streak: Number(progress[1]) || 0,
-      miss_count: Number(progress[2]) || 0,
-      next_review_date: String(progress[3] || record.next_review_date || record.source_date || todayString()),
-      status: codeToStatus(progress[4])
-    };
+  const merged=records.map(q=>{
+    const p=input.p[q.id];if(!p || !known.has(q.id))return q;
+    const next={...q,review_stage:p[0],correct_streak:p[1],miss_count:p[2],next_review_date:p[3],status:codeToStatus(p[4]),last_had_retry:Boolean(p[5]),retry_miss_count:p[6]||0};
+    if(!hasNonInitialProgress(q))return next;
+    const dominates=(a,b)=>a.review_stage>=b.review_stage && a.correct_streak>=b.correct_streak && a.miss_count>=b.miss_count && a.retry_miss_count>=b.retry_miss_count && (a.status==='graduated'||b.status!=='graduated');
+    if(dominates(q,next))return q;
+    if(dominates(next,q))return next;
+    throw new Error("学習進捗が競合しています。安全に統合できないため復元を中止しました。");
   });
-  saveLearningData();
-  if (saveData.v >= 2) saveStreakState(LearningStreak.merge(loadStreakState(), saveData.s));
+  const existing=loadDailySet();
+  if (localStorage.getItem(DAILY_SET_KEY) && !existing) throw new Error("既存の日次セットを安全に読み取れないため復元を中止しました。");
+  const pristine = existing && !existing.answeredIds.length && !(existing.mistakeIds || []).length && !existing.inProgress && !retry.pendingIds.length && !getDailyCompletedDate() && !loadStreakState().d.length && records.every(q=>!hasNonInitialProgress(q));
+  if((existing || retry.pendingIds.length) && !pristine) {
+    if(input.v<4){d=existing;r=retry;}
+    else if(JSON.stringify(existing)!==JSON.stringify(d) || JSON.stringify(retry)!==JSON.stringify(r)) throw new Error("日次セットまたはリトライ状態が競合しています。既存データを保持して復元を中止しました。");
+  }
+  const streak=input.v>=2?LearningStreak.merge(loadStreakState(),input.s):loadStreakState();
+  const completed=[getDailyCompletedDate(),input.c||''].sort().pop();
+  const name=currentUserName||getStoredUserName()||input.u?.trim()||'';
+  const entries=[[STORAGE_KEY,JSON.stringify(merged)],[STREAK_STORAGE_KEY,JSON.stringify(streak)],[USER_NAME_KEY,name],[DAILY_SET_KEY,d?JSON.stringify(d):null],[RETRY_STORAGE_KEY,r?JSON.stringify(r):null],[DAILY_COMPLETED_KEY,completed||null]];
+  const before=entries.map(([k])=>[k,localStorage.getItem(k)]);
+  localStorage.setItem(IMPORT_JOURNAL_KEY,JSON.stringify(entries));
+  try {recoverBackupImport();} catch(error) {
+    try {for(const [k,v] of before){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}localStorage.removeItem(IMPORT_JOURNAL_KEY);}catch{/* Journal completes on reload if storage remains unavailable. */}
+    throw new Error("保存に失敗しました。空き容量を確認して再読み込みしてください。");
+  }
+  learningData=merged;currentUserName=name;
+  return 'バックアップから復元しました。'+(input.v<4?'旧形式には途中状態がないため、保存済み進捗から当日セットを生成します。':'')+(missing.size?` CSVに存在しない${missing.size}件は復元できませんでした。`:'');
 }
 
 function importLegacyFullData(records) {
@@ -852,6 +938,8 @@ function markDailyPracticeCompleted() {
 }
 
 function clearDailyPracticeCompleted() {
+  if (IS_TEST_MODE) testDailySet = null;
+  else localStorage.removeItem(DAILY_SET_KEY);
   if (IS_TEST_MODE) {
     testDailyCompletedDate = "";
     testDailyAdventureState = null;
@@ -878,21 +966,123 @@ function formatLocalDate(date) {
   ].join("-");
 }
 
-function getDueQuestions() {
-  if (IS_TEST_MODE) {
-    return learningData.filter((item) => item.status === "active").slice(0, MAX_DAILY_QUESTIONS);
-  }
+// Compare numeric suffixes rather than lexicographic ID order.
+function compareQuestionIds(a, b) {
+  const suffix = id => Number(String(id).match(/\d+$/)?.[0] || 0);
+  return suffix(a.id) - suffix(b.id) || a.id.localeCompare(b.id);
+}
 
-  const today = todayString();
-  return learningData
-    .filter((item) => item.status === "active" && item.next_review_date <= today)
-    .sort((a, b) => {
-      const dateCompare = a.next_review_date.localeCompare(b.next_review_date);
-      if (dateCompare !== 0) return dateCompare;
-      if (b.miss_count !== a.miss_count) return b.miss_count - a.miss_count;
-      return a.review_stage - b.review_stage;
-    })
-    .slice(0, MAX_DAILY_QUESTIONS);
+function selectDailyQuestions(excludedIds = [], limit = MAX_DAILY_QUESTIONS) {
+  const excluded = new Set(excludedIds);
+  const active = [...new Map(learningData.filter(q => q.status === "active" && !excluded.has(q.id)).map(q => [q.id, q])).values()];
+  const fresh = active.filter(q => !hasNonInitialProgress(q)).sort(compareQuestionIds);
+  const newest = limit > 0 ? fresh.slice(-Math.min(3, limit)).reverse() : [];
+  const newestIds = new Set(newest.map(q => q.id));
+  const oldest = fresh.filter(q => !newestIds.has(q.id)).slice(0, Math.min(2, limit - newest.length));
+  const selectedNew = [...newest, ...oldest];
+  const reviews = active.filter(q => hasNonInitialProgress(q) && q.next_review_date <= todayString())
+    .sort((a, b) => a.next_review_date.localeCompare(b.next_review_date) || compareQuestionIds(a, b));
+  return { questions: [...selectedNew, ...reviews.slice(0, limit - selectedNew.length)], newIds: selectedNew.map(q => q.id) };
+}
+
+function loadDailySet() {
+  try {
+    const state = IS_TEST_MODE ? testDailySet : JSON.parse(localStorage.getItem(DAILY_SET_KEY));
+    if (!state || !Array.isArray(state.ids) || !Array.isArray(state.answeredIds) || !Array.isArray(state.correctIds)) return null;
+    return JSON.parse(JSON.stringify(state));
+  } catch { return null; }
+}
+
+function saveDailySet(state) {
+  if (IS_TEST_MODE) testDailySet = JSON.parse(JSON.stringify(state));
+  else localStorage.setItem(DAILY_SET_KEY, JSON.stringify(state));
+}
+
+function emptyDailyResults(date = todayString()) {
+  return { date, normalCorrectIds: [], retrySuccessIds: [], answeredIds: [], tomorrowIds: [], score: 0, combo: 0 };
+}
+
+function dailyResults(state, date = todayString()) {
+  if (state.results?.date === date) return state.results;
+  return emptyDailyResults(date);
+}
+
+function restoreDailyCounters(state = loadDailySet()) {
+  const results = state ? dailyResults(state) : emptyDailyResults();
+  correctCount = results.normalCorrectIds.length;
+  retrySuccessCount = results.retrySuccessIds.length;
+  tomorrowReviewIds = new Set(results.tomorrowIds);
+  score = results.score;
+  combo = results.combo;
+}
+
+function getOrCreateDailySet() {
+  const saved = loadDailySet();
+  // Read legacy retries before any date-based clearing takes place.
+  const retries = loadRetryState({ preserveDate: true });
+  if (saved?.date === todayString()) {
+    if (!saved.results) {
+      // Old sets have no recoverable score. Infer only known result categories.
+      saved.results = emptyDailyResults();
+      saved.results.answeredIds = [...saved.answeredIds];
+      saved.results.normalCorrectIds = saved.correctIds.filter(id => !retries.attemptsById[id]);
+      saved.results.retrySuccessIds = saved.correctIds.filter(id => Boolean(retries.attemptsById[id]));
+      saved.results.tomorrowIds = saved.answeredIds.filter(id => (getQuestionById(id)?.status === "active" && getQuestionById(id).next_review_date <= addDays(todayString(), 1)));
+      saved.mistakeIds = saved.mistakeIds || [];
+      saveDailySet(saved);
+    }
+    return saved;
+  }
+  const results = saved ? dailyResults(saved) : emptyDailyResults();
+  const answeredToday = new Set(results.answeredIds);
+  const carry = saved ? saved.ids.filter(id => !saved.correctIds.includes(id) || answeredToday.has(id)) : retries.pendingIds;
+  const carryIds = [...new Set(carry)].filter(id => Boolean(getQuestionById(id))).slice(0, MAX_DAILY_QUESTIONS);
+  const mistakes = saved?.mistakeIds || [];
+  // A partial normal attempt interrupted at midnight becomes a required retry.
+  for (const id of carryIds.filter(id => mistakes.includes(id) && !saved?.answeredIds.includes(id))) {
+    updateReview(id, false, true, saved.date);
+  }
+  const selection = selectDailyQuestions(carryIds, MAX_DAILY_QUESTIONS - carryIds.length);
+  const ids = [...carryIds, ...selection.questions.map(q => q.id)];
+  const answeredIds = saved ? carryIds.filter(id => saved.answeredIds.includes(id) || mistakes.includes(id)) : carryIds;
+  const state = { date: todayString(), ids, newIds: selection.newIds, carryIds,
+    answeredIds, correctIds: saved ? carryIds.filter(id => saved.correctIds.includes(id) && answeredToday.has(id)) : [],
+    mistakeIds: mistakes.filter(id => carryIds.includes(id)), results, finishedDate: "" };
+  // Commit the authoritative set before replacing the old retry-date record.
+  saveDailySet(state);
+  saveRetryState({ pendingIds: answeredIds.filter(id => !state.correctIds.includes(id)), attemptsById: retries.attemptsById, tomorrowIds: results.tomorrowIds });
+  return state;
+}
+
+function isDailySetCleared(state = loadDailySet()) {
+  return Boolean(state && state.ids.length && state.ids.every(id => state.correctIds.includes(id)));
+}
+
+function recordDailySetAnswer(id, correct, isRetry = false, hadMistake = false, date = todayString()) {
+  const state = loadDailySet();
+  if (!state || !state.ids.includes(id)) return;
+  if (!state.answeredIds.includes(id)) state.answeredIds.push(id);
+  const cleared = correct && (isRetry || !hadMistake);
+  if (cleared && !state.correctIds.includes(id)) state.correctIds.push(id);
+  const results = dailyResults(state, date);
+  if (!results.answeredIds.includes(id)) results.answeredIds.push(id);
+  const category = isRetry ? results.retrySuccessIds : results.normalCorrectIds;
+  if (correct && !category.includes(id)) {
+    category.push(id);
+    results.combo += 1;
+    results.score += 100 + results.combo * 20;
+  } else if (!correct) results.combo = 0;
+  const record = getQuestionById(id);
+  if (record?.status === "active" && record.next_review_date <= addDays(date, 1) && !results.tomorrowIds.includes(id)) results.tomorrowIds.push(id);
+  state.results = results;
+  state.inProgress = null;
+  saveDailySet(state);
+  restoreDailyCounters(state);
+}
+
+function getDueQuestions() {
+  const state = loadDailySet();
+  return state ? state.ids.filter(id => !state.answeredIds.includes(id)).map(getQuestionById).filter(Boolean) : selectDailyQuestions().questions;
 }
 
 function getActiveCount() {
@@ -1009,7 +1199,7 @@ function getEmptyRetryState() {
   };
 }
 
-function loadRetryState() {
+function loadRetryState({ preserveDate = false } = {}) {
   if (IS_TEST_MODE) {
     return testRetryState ? cloneRetryState(testRetryState) : getEmptyRetryState();
   }
@@ -1019,7 +1209,7 @@ function loadRetryState() {
 
   try {
     const parsed = JSON.parse(saved);
-    if (parsed.date !== todayString()) {
+    if (!preserveDate && parsed.date !== todayString()) {
       localStorage.removeItem(RETRY_STORAGE_KEY);
       return getEmptyRetryState();
     }
@@ -1087,7 +1277,7 @@ function buildRetryQueueFromState(state) {
 }
 
 function addPersistentRetry(id, attempts) {
-  const state = loadRetryState();
+  const state = loadRetryState({ preserveDate: true });
   if (!state.pendingIds.includes(id)) state.pendingIds.push(id);
   if (!state.tomorrowIds.includes(id)) state.tomorrowIds.push(id);
   state.attemptsById[id] = attempts;
@@ -1095,7 +1285,7 @@ function addPersistentRetry(id, attempts) {
 }
 
 function removePersistentRetry(id) {
-  const state = loadRetryState();
+  const state = loadRetryState({ preserveDate: true });
   state.pendingIds = state.pendingIds.filter((pendingId) => pendingId !== id);
   saveRetryState(state);
 }
@@ -1186,16 +1376,18 @@ function renderLegacyDailyAdventurePanel(adventureState, dailyCompleted, retryCo
 }
 
 function renderDailyAdventurePanel(adventureState, dailyCompleted, retryCount, userName, treasureOpened = false) {
-  const progress = dailyCompleted ? MAX_DAILY_QUESTIONS : Math.min(adventureState.completedCount, MAX_DAILY_QUESTIONS);
-  const normalSetFinished = adventureState.normalSetFinished || progress >= MAX_DAILY_QUESTIONS;
+  const set = loadDailySet();
+  const total = set ? set.ids.length : selectDailyQuestions().questions.length;
+  const progress = set ? set.correctIds.length : dailyCompleted ? total : 0;
+  const normalSetFinished = adventureState.normalSetFinished || progress >= total;
   const waitingForRetry = !dailyCompleted && normalSetFinished && retryCount > 0;
   const status = dailyCompleted
     ? "クリア！"
     : waitingForRetry
-      ? `今日の5問クリア！ リベンジあと${retryCount}問`
+      ? `初回出題終了！ リベンジあと${retryCount}問`
       : progress === 0
         ? "スタート地点から出発しよう！"
-        : `いい調子！ あと${MAX_DAILY_QUESTIONS - progress}問`;
+        : `いい調子！ あと${total - progress}問`;
   const stageBackground = dailyCompleted
     ? treasureOpened ? "assets/background_goal_open.png" : "assets/background_goal.png"
     : "assets/background.png";
@@ -1208,7 +1400,7 @@ function renderDailyAdventurePanel(adventureState, dailyCompleted, retryCount, u
     <section class="daily-adventure ${dailyCompleted ? "clear" : ""} ${waitingForRetry ? "waiting-retry" : ""}" aria-label="${adventureTitle} ${progress}問完了">
       <header class="adventure-heading">
         <h2>${adventureTitle}</h2>
-        <strong>${progress} / ${MAX_DAILY_QUESTIONS}</strong>
+        <strong>${progress} / ${total}</strong>
       </header>
       <p class="adventure-status">${status}</p>
       <div class="stage-area ${stageState} ${treasureOpened ? "treasure-opened" : ""}">
@@ -1229,9 +1421,18 @@ function renderHome() {
   if (savedData.length > 0) {
     learningData = savedData;
   }
-  const retryCount = buildRetryQueueFromState(loadRetryState()).length;
+  const previousSet = loadDailySet();
+  if ((previousSet && previousSet.date !== todayString()) || (!previousSet && loadRetryState({ preserveDate: true }).pendingIds.length)) getOrCreateDailySet();
+  const pendingSet = loadDailySet();
+  const retryCount = pendingSet ? pendingSet.answeredIds.filter(id => !pendingSet.correctIds.includes(id)).length : buildRetryQueueFromState(loadRetryState()).length;
   const dailyCompleted = isDailyPracticeCompleted();
   const adventureState = loadDailyAdventureState();
+  const set = loadDailySet();
+  const selection = selectDailyQuestions();
+  const total = set ? set.ids.length : selection.questions.length;
+  const newCount = set ? set.newIds.length : selection.newIds.length;
+  const carryCount = set?.carryIds?.length || 0;
+  if (set) adventureState.normalSetFinished = set.answeredIds.length === set.ids.length;
   const treasure = dailyCompleted ? getOrCreateDailyTreasure() : null;
   const treasureOpened = Boolean(treasure && treasure.state.shownDate === todayString());
   const waitingForRetry = !dailyCompleted && adventureState.normalSetFinished && retryCount > 0;
@@ -1254,6 +1455,7 @@ function renderHome() {
 
       ${renderDailyAdventurePanel(adventureState, dailyCompleted, retryCount, currentUserName, treasureOpened)}
 
+      <p class="question-count">今日の学習：${total}問　新規：${newCount}問　復習：${total - newCount - carryCount}問${carryCount ? `　持ち越し：${carryCount}問` : ""}</p>
       ${renderStreakPanel()}
 
       <div class="home-actions">
@@ -1383,26 +1585,27 @@ function startPractice() {
   if (savedData.length > 0) {
     learningData = savedData;
   }
-  const adventureState = loadDailyAdventureState();
-  const remainingNormalQuestions = adventureState.normalSetFinished
-    ? 0
-    : Math.max(MAX_DAILY_QUESTIONS - adventureState.completedCount, 0);
-  dailyQuestions = getDueQuestions().slice(0, remainingNormalQuestions);
+  const dailySet = getOrCreateDailySet();
+  dailyQuestions = dailySet.ids.filter(id => !dailySet.answeredIds.includes(id)).map(getQuestionById).filter(Boolean);
   const retryState = loadRetryState();
+  retryState.pendingIds = dailySet.answeredIds.filter(id => !dailySet.correctIds.includes(id));
+  saveRetryState(retryState);
   currentIndex = 0;
   currentQuestionEntry = null;
   retryQueue = buildRetryQueueFromState(retryState);
+  if (dailySet.inProgress) {
+    const id = dailySet.inProgress.id;
+    dailyQuestions.sort((a, b) => Number(b.id === id) - Number(a.id === id));
+    retryQueue.sort((a, b) => Number(b.question.id === id) - Number(a.question.id === id));
+  }
   retryAttemptsById = { ...retryState.attemptsById };
   retryQuestionCounter = 0;
-  correctCount = 0;
-  retrySuccessCount = 0;
-  tomorrowReviewIds = new Set(retryState.tomorrowIds || retryState.pendingIds || []);
-  score = 0;
-  combo = 0;
+  restoreDailyCounters(dailySet);
 
   sessionHasQuestions = false;
   if (dailyQuestions.length === 0 && retryQueue.length === 0) {
-    renderEmptyPractice();
+    if (isDailySetCleared()) renderSessionComplete();
+    else renderEmptyPractice();
     return;
   }
 
@@ -1412,11 +1615,10 @@ function startPractice() {
 
 function renderEmptyPractice() {
   clearKeyboardMode();
-  markDailyPracticeCompleted();
   app.className = "app-shell";
   app.innerHTML = `
     <section class="message-view">
-      <h1>今日の問題はクリア！</h1>
+      <h1>今日の出題対象はありません</h1>
       <p>次の復習日になったら、また問題が出てくるよ。</p>
       <button class="primary-button" data-action="home">ホームへ戻る</button>
     </section>
@@ -1425,6 +1627,7 @@ function renderEmptyPractice() {
 }
 
 function showNextQuestion() {
+  if (loadDailySet() && loadDailySet().date !== todayString()) { startPractice(); return; }
   stopTimer();
   blurActiveElement();
   clearKeyboardMode();
@@ -1433,7 +1636,7 @@ function showNextQuestion() {
     currentQuestionEntry = {
       question: dailyQuestions[currentIndex],
       isRetry: false,
-      normalIndex: currentIndex + 1
+      normalIndex: (loadDailySet()?.answeredIds.length || 0) + 1
     };
     currentIndex += 1;
   } else if (retryQueue.length > 0) {
@@ -1449,6 +1652,13 @@ function showNextQuestion() {
   }
 
   renderQuestion();
+  const pendingAttempt = loadDailySet()?.inProgress;
+  if (pendingAttempt?.id === currentQuestionEntry.question.id && pendingAttempt.isRetry === currentQuestionEntry.isRetry) {
+    currentAttemptCount = pendingAttempt.attemptCount;
+    currentQuestionHadRetry = true;
+    currentQuestionHadAnswer = pendingAttempt.hadAnswer;
+    updateAttemptDisplay();
+  }
   settleQuestionViewport();
 }
 
@@ -1482,7 +1692,7 @@ function renderQuestion() {
         </div>
       </header>
 
-      <p class="question-count">${isRetry ? `今日のリトライ ${retryNumber}問目` : `第${normalIndex}問 / 今日の${dailyQuestions.length}問`}</p>
+      <p class="question-count">${isRetry ? `今日のリトライ ${retryNumber}問目` : `第${normalIndex}問 / 今日の${loadDailySet()?.ids.length || dailyQuestions.length}問`}</p>
       <div class="road-scene">
         <div class="lane lane-left"></div>
         <div class="lane lane-right"></div>
@@ -1655,6 +1865,9 @@ async function judgeAnswer(timedOut, skipped = false) {
   if (isAnimating) return;
   stopTimer();
   const { question, isRetry } = currentQuestionEntry;
+  const answerDate = todayString();
+  const savedMistake = !isRetry && loadDailySet()?.mistakeIds?.includes(question.id);
+  if (savedMistake) currentQuestionHadRetry = true;
   const input = app.querySelector("#answer-input");
   const submittedAnswer = String(input ? input.value : "").trim();
   const userAnswer = normalizeAnswer(submittedAnswer);
@@ -1668,9 +1881,14 @@ async function judgeAnswer(timedOut, skipped = false) {
   const isFinalMiss = !isCorrect && (timedOut || skipped || attemptsRemaining <= 0);
   if (!isCorrect) {
     currentQuestionHadRetry = true;
+    const state = loadDailySet();
+    if (state) {
+      state.mistakeIds = [...new Set([...(state.mistakeIds || []), question.id])];
+      if (!isFinalMiss) state.inProgress = { id: question.id, isRetry, attemptCount: currentAttemptCount, hadAnswer: currentQuestionHadAnswer };
+      saveDailySet(state);
+    }
   }
   const hadMistake = currentQuestionHadRetry || (isCorrect && currentAttemptCount > 1) || isFinalMiss;
-  const retryRequired = hadMistake && !isRetry;
   let retryQueued = false;
 
   isAnimating = true;
@@ -1688,7 +1906,7 @@ async function judgeAnswer(timedOut, skipped = false) {
   }
 
   if (currentQuestionHadAnswer) {
-    const answerRecord = LearningStreak.complete(loadStreakState());
+    const answerRecord = LearningStreak.complete(loadStreakState(), answerDate);
     if (answerRecord.added) saveStreakState(answerRecord.state);
   }
 
@@ -1696,33 +1914,23 @@ async function judgeAnswer(timedOut, skipped = false) {
   clearKeyboardMode();
 
   if (isCorrect) {
-    correctCount += 1;
     if (isRetry) {
-      retrySuccessCount += 1;
       removePersistentRetry(question.id);
     } else {
-      updateReview(question.id, true, hadMistake);
-      if (retryRequired) {
-        retryQueued = enqueueRetry(question);
-        tomorrowReviewIds.add(question.id);
-      }
+      updateReview(question.id, true, hadMistake, answerDate);
+      if (hadMistake) retryQueued = enqueueRetry(question);
     }
   } else {
-    updateReview(question.id, false, hadMistake);
+    updateReview(question.id, false, hadMistake, answerDate);
     retryQueued = enqueueRetry(question);
     tomorrowReviewIds.add(question.id);
   }
 
+  recordDailySetAnswer(question.id, isCorrect, isRetry, hadMistake, answerDate);
   if (!isRetry) {
     recordDailyNormalQuestionCompleted(currentIndex >= dailyQuestions.length);
   }
 
-  if (isCorrect) {
-    combo += 1;
-    score += 100 + combo * 20;
-  } else {
-    combo = 0;
-  }
 
   isAnimating = false;
   renderResult(question, isCorrect, timedOut, skipped, isRetry, retryQueued, hadMistake);
@@ -1835,10 +2043,6 @@ function wait(ms) {
 
 function enqueueRetry(question) {
   const attempts = retryAttemptsById[question.id] || 0;
-  if (attempts >= 2) {
-    removePersistentRetry(question.id);
-    return false;
-  }
   retryAttemptsById[question.id] = attempts + 1;
   if (!retryQueue.some((entry) => entry.question.id === question.id)) {
     retryQueue.push({
@@ -1854,8 +2058,7 @@ function normalizeAnswer(value) {
   return String(value || "").trim().replace(/\s+/g, "");
 }
 
-function updateReview(id, isCorrect, hadRetry = false) {
-  const today = todayString();
+function updateReview(id, isCorrect, hadRetry = false, today = todayString()) {
   learningData = learningData.map((item) => {
     if (item.id !== id) return item;
 
@@ -1979,9 +2182,15 @@ function nextQuestion() {
 }
 
 function renderSessionComplete() {
+  if (loadDailySet() && loadDailySet().date !== todayString()) { startPractice(); return; }
+  restoreDailyCounters();
+  if (!isDailySetCleared()) { renderHome(); return; }
+  const dailySet = loadDailySet();
+  dailySet.finishedDate = todayString();
+  saveDailySet(dailySet);
   clearKeyboardMode();
   markDailyPracticeCompleted();
-  const completion = sessionHasQuestions ? LearningStreak.finish(loadStreakState()) : null;
+  const completion = LearningStreak.finish(loadStreakState(), todayString());
   sessionHasQuestions = false;
   if (completion?.added) saveStreakState(completion.state);
   app.className = "app-shell";
@@ -1996,7 +2205,7 @@ function renderSessionComplete() {
       <p class="session-retry-note">間違えた問題もその場でリトライしたよ。</p>
       <div class="session-summary" aria-label="今日の成績">
         <article class="score-card score-card-correct">
-          <p class="score-card-label"><span aria-hidden="true">✦</span> 正解</p>
+          <p class="score-card-label"><span aria-hidden="true">✦</span> 通常問題の正解</p>
           <p class="score-card-value"><strong>${correctCount}</strong><span>問</span></p>
         </article>
         <article class="score-card score-card-retry">
@@ -2355,11 +2564,11 @@ function importBackupText() {
       return;
     }
 
-    applyCompactSaveData(imported);
+    const message = applyCompactSaveData(imported);
     renderDataMode();
-    setDataMessage("バックアップコードから復元しました。");
-  } catch {
-    setDataMessage("JSONを読み込めませんでした。コード全体をコピーできているか確認してください。");
+    setDataMessage(message);
+  } catch (error) {
+    setDataMessage(error.message);
   }
 }
 
@@ -2424,6 +2633,7 @@ function applyCsvImportResult(csvResult) {
   const merged = mergeMasterRecords(loadSavedLearningData(), csvResult.records);
   learningData = merged.data;
   saveLearningData();
+  backupMasterIds = new Set([...(backupMasterIds || []), ...csvResult.records.map(record => record.id)]);
   setDataMessage(`CSVを読み込みました。新規${merged.newCount}件、更新${merged.updateCount}件、スキップ${merged.skipCount + csvResult.skipped}件。`);
 }
 
@@ -2485,11 +2695,11 @@ function importData(event) {
         return;
       }
 
-      applyCompactSaveData(imported);
+      const message = applyCompactSaveData(imported);
       renderDataMode();
-      setDataMessage("短縮版JSONから進捗を復元しました。");
-    } catch {
-      setDataMessage("JSONを読み込めませんでした。形式を確認してください。");
+      setDataMessage(message);
+    } catch (error) {
+      setDataMessage(error.message);
     }
   });
   reader.readAsText(file);
