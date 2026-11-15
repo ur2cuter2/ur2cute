@@ -6202,5 +6202,93 @@
     "display_order": 13,
     "answer_note": "2:イ　3:ウ　4:①瓜のつるになすびはならぬ　②瓜のつるになすびはならぬ　③瓜のつるになすびはならぬ　6:ア",
     "image_filename": "564_瓜のつるになすびはならぬ.png"
+  },
+  {
+    "id": "565",
+    "word": "まな板の鯉",
+    "reading": "まないたのこい",
+    "category": "慣用句",
+    "planned_date": "2026-12-05",
+    "lesson_group": "navimogi",
+    "display_order": 1,
+    "answer_note": "2:イ　3:ウ　4:①まな板の鯉　②まな板の鯉　③まな板の鯉　6:ア",
+    "image_filename": "565_まな板の鯉.png"
+  },
+  {
+    "id": "566",
+    "word": "宝の持ち腐れ",
+    "reading": "たからのもちぐされ",
+    "category": "ことわざ",
+    "planned_date": "2026-12-05",
+    "lesson_group": "navimogi",
+    "display_order": 2,
+    "answer_note": "2:ア　3:イ　4:①宝の持ち腐れ　②宝の持ち腐れ　③宝の持ち腐れ　6:ウ",
+    "image_filename": "566_宝の持ち腐れ.png"
+  },
+  {
+    "id": "567",
+    "word": "なくて七癖あって四十八癖",
+    "reading": "なくてななくせあってしじゅうはっくせ",
+    "category": "ことわざ",
+    "planned_date": "2026-12-05",
+    "lesson_group": "navimogi",
+    "display_order": 3,
+    "answer_note": "2:イ　3:ア　4:①なくて七癖あって四十八癖　②なくて七癖あって四十八癖　③なくて七癖あって四十八癖　6:ウ",
+    "image_filename": "567_なくて七癖あって四十八癖.png"
+  },
+  {
+    "id": "568",
+    "word": "枚挙にいとまがない",
+    "reading": "まいきょにいとまがない",
+    "category": "慣用句",
+    "planned_date": "2026-12-06",
+    "lesson_group": "navimogi",
+    "display_order": 4,
+    "answer_note": "2:ウ　3:イ　4:①枚挙にいとまがない　②枚挙にいとまがない　③枚挙にいとまがない　6:ア",
+    "image_filename": "568_枚挙にいとまがない.png"
+  },
+  {
+    "id": "569",
+    "word": "きりがない",
+    "reading": "きりがない",
+    "category": "慣用句",
+    "planned_date": "2026-12-06",
+    "lesson_group": "navimogi",
+    "display_order": 5,
+    "answer_note": "2:ア　3:ウ　4:①きりがない　②きりがない　③きりがない　6:イ",
+    "image_filename": "569_きりがない.png"
+  },
+  {
+    "id": "570",
+    "word": "意表を突かれる",
+    "reading": "いひょうをつかれる",
+    "category": "慣用句",
+    "planned_date": "2026-12-06",
+    "lesson_group": "navimogi",
+    "display_order": 6,
+    "answer_note": "2:イ　3:ウ　4:①意表を突かれた　②意表を突かれた　③意表を突かれた　6:ア",
+    "image_filename": "570_意表を突かれる.png"
+  },
+  {
+    "id": "571",
+    "word": "顔負け",
+    "reading": "かおまけ",
+    "category": "慣用句",
+    "planned_date": "2026-12-07",
+    "lesson_group": "navimogi",
+    "display_order": 7,
+    "answer_note": "2:ウ　3:ア　4:①顔負け　②顔負け　③顔負け　6:イ",
+    "image_filename": "571_顔負け.png"
+  },
+  {
+    "id": "572",
+    "word": "付和雷同",
+    "reading": "ふわらいどう",
+    "category": "四字熟語",
+    "planned_date": "2026-12-07",
+    "lesson_group": "navimogi",
+    "display_order": 11,
+    "answer_note": "2:ア　3:イ　4:①付和雷同した　②付和雷同　③付和雷同　6:ウ",
+    "image_filename": "572_付和雷同.png"
   }
 ]
