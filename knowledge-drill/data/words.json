@@ -6290,5 +6290,159 @@
     "display_order": 11,
     "answer_note": "2:ア　3:イ　4:①付和雷同した　②付和雷同　③付和雷同　6:ウ",
     "image_filename": "572_付和雷同.png"
+  },
+  {
+    "id": "573",
+    "word": "かぶとをぬぐ",
+    "reading": "かぶとをぬぐ",
+    "category": "慣用句",
+    "planned_date": "2026-12-07",
+    "lesson_group": "knowledge_check_test",
+    "display_order": 3,
+    "answer_note": "2:イ　3:ウ　4:①かぶとをぬぐ　②かぶとをぬいだ　③かぶとをぬいだ　6:ア",
+    "image_filename": "573_かぶとをぬぐ.png"
+  },
+  {
+    "id": "574",
+    "word": "えびで鯛をつる",
+    "reading": "えびでたいをつる",
+    "category": "ことわざ",
+    "planned_date": "2026-12-08",
+    "lesson_group": "keimeikan_p60",
+    "display_order": 1,
+    "answer_note": "2:イ　3:ウ　4:①えびで鯛をつった　②えびで鯛をつる　③えびで鯛をつった　6:ア",
+    "image_filename": "574_えびで鯛をつる.png"
+  },
+  {
+    "id": "575",
+    "word": "縁の下の力持ち",
+    "reading": "えんのしたのちからもち",
+    "category": "ことわざ",
+    "planned_date": "2026-12-08",
+    "lesson_group": "keimeikan_p60",
+    "display_order": 2,
+    "answer_note": "2:ア　3:イ　4:①縁の下の力持ち　②縁の下の力持ち　③縁の下の力持ち　6:ウ",
+    "image_filename": "575_縁の下の力持ち.png"
+  },
+  {
+    "id": "576",
+    "word": "絵に描いた餅",
+    "reading": "えにかいたもち",
+    "category": "ことわざ",
+    "planned_date": "2026-12-08",
+    "lesson_group": "keimeikan_p60",
+    "display_order": 3,
+    "answer_note": "2:ウ　3:ア　4:①絵に描いた餅　②絵に描いた餅　③絵に描いた餅　6:イ",
+    "image_filename": "576_絵に描いた餅.png"
+  },
+  {
+    "id": "577",
+    "word": "陸に上がった河童",
+    "reading": "おかにあがったかっぱ",
+    "category": "ことわざ",
+    "planned_date": "2026-12-09",
+    "lesson_group": "keimeikan_p60",
+    "display_order": 4,
+    "answer_note": "2:ア　3:ウ　4:①陸に上がった河童　②陸に上がった河童　③陸に上がった河童　6:イ",
+    "image_filename": "577_陸に上がった河童.png"
+  },
+  {
+    "id": "578",
+    "word": "鬼に金棒",
+    "reading": "おににかなぼう",
+    "category": "ことわざ",
+    "planned_date": "2026-12-09",
+    "lesson_group": "keimeikan_p60",
+    "display_order": 6,
+    "answer_note": "2:ア　3:イ　4:①鬼に金棒　②鬼に金棒　③鬼に金棒　6:ウ",
+    "image_filename": "578_鬼に金棒.png"
+  },
+  {
+    "id": "579",
+    "word": "鬼の目にも涙",
+    "reading": "おにのめにもなみだ",
+    "category": "ことわざ",
+    "planned_date": "2026-12-09",
+    "lesson_group": "keimeikan_p60",
+    "display_order": 7,
+    "answer_note": "2:イ　3:ウ　4:①鬼の目にも涙　②鬼の目にも涙　③鬼の目にも涙　6:ア",
+    "image_filename": "579_鬼の目にも涙.png"
+  },
+  {
+    "id": "580",
+    "word": "親はなくとも子は育つ",
+    "reading": "おやはなくともこはそだつ",
+    "category": "ことわざ",
+    "planned_date": "2026-12-10",
+    "lesson_group": "keimeikan_p60",
+    "display_order": 8,
+    "answer_note": "2:ウ　3:ア　4:①親はなくとも子は育つ　②親はなくとも子は育つ　③親はなくとも子は育つ　6:イ",
+    "image_filename": "580_親はなくとも子は育つ.png"
+  },
+  {
+    "id": "581",
+    "word": "蛙の子は蛙",
+    "reading": "かえるのこはかえる",
+    "category": "ことわざ",
+    "planned_date": "2026-12-10",
+    "lesson_group": "keimeikan_p60",
+    "display_order": 10,
+    "answer_note": "2:イ　3:ウ　4:①蛙の子は蛙　②蛙の子は蛙　③蛙の子は蛙　6:ア",
+    "image_filename": "581_蛙の子は蛙.png"
+  },
+  {
+    "id": "582",
+    "word": "蛙の面に水",
+    "reading": "かえるのつらにみず",
+    "category": "ことわざ",
+    "planned_date": "2026-12-10",
+    "lesson_group": "keimeikan_p60",
+    "display_order": 11,
+    "answer_note": "2:ア　3:イ　4:①蛙の面に水　②蛙の面に水　③蛙の面に水　6:ウ",
+    "image_filename": "582_蛙の面に水.png"
+  },
+  {
+    "id": "583",
+    "word": "勝ってかぶとの緒を締めよ",
+    "reading": "かってかぶとのおをしめよ",
+    "category": "ことわざ",
+    "planned_date": "2026-12-11",
+    "lesson_group": "keimeikan_p60",
+    "display_order": 12,
+    "answer_note": "2:イ　3:ウ　4:①勝ってかぶとの緒を締めよ　②勝ってかぶとの緒を締めよ　③勝ってかぶとの緒を締めよ　6:ア",
+    "image_filename": "583_勝ってかぶとの緒を締めよ.png"
+  },
+  {
+    "id": "584",
+    "word": "果報は寝て待て",
+    "reading": "かほうはねてまて",
+    "category": "ことわざ",
+    "planned_date": "2026-12-11",
+    "lesson_group": "keimeikan_p60",
+    "display_order": 13,
+    "answer_note": "2:ウ　3:ア　4:①果報は寝て待て　②果報は寝て待て　③果報は寝て待て　6:イ",
+    "image_filename": "584_果報は寝て待て.png"
+  },
+  {
+    "id": "585",
+    "word": "くさい物にふたをする",
+    "reading": "くさいものにふたをする",
+    "category": "ことわざ",
+    "planned_date": "2026-12-11",
+    "lesson_group": "keimeikan_p60",
+    "display_order": 15,
+    "answer_note": "2:ア　3:ウ　4:①くさい物にふたをする　②くさい物にふたをして　③くさい物にふたをした　6:イ",
+    "image_filename": "585_くさい物にふたをする.png"
+  },
+  {
+    "id": "586",
+    "word": "けがの功名",
+    "reading": "けがのこうみょう",
+    "category": "ことわざ",
+    "planned_date": "2026-12-12",
+    "lesson_group": "keimeikan_p60",
+    "display_order": 16,
+    "answer_note": "2:ウ　3:ア　4:①けがの功名　②けがの功名　③けがの功名　6:イ",
+    "image_filename": "586_けがの功名.png"
   }
 ]
