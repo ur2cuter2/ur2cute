@@ -6444,5 +6444,148 @@
     "display_order": 16,
     "answer_note": "2:ウ　3:ア　4:①けがの功名　②けがの功名　③けがの功名　6:イ",
     "image_filename": "586_けがの功名.png"
+  },
+  {
+    "id": "587",
+    "word": "紺屋の明後日",
+    "reading": "こうやのあさって",
+    "category": "ことわざ",
+    "planned_date": "2026-12-12",
+    "lesson_group": "keimeikan_p61",
+    "display_order": 1,
+    "answer_note": "2:ア　3:イ　4:①紺屋の明後日　②紺屋の明後日　③紺屋の明後日　6:ア",
+    "image_filename": "587_紺屋の明後日.png"
+  },
+  {
+    "id": "588",
+    "word": "五十歩百歩",
+    "reading": "ごじっぽひゃっぽ",
+    "category": "故事成語",
+    "planned_date": "2026-12-12",
+    "lesson_group": "keimeikan_p61",
+    "display_order": 2,
+    "answer_note": "2:イ　3:ウ　4:①五十歩百歩　②五十歩百歩　③五十歩百歩　6:ウ",
+    "image_filename": "588_五十歩百歩.png"
+  },
+  {
+    "id": "589",
+    "word": "転んでもただでは起きない",
+    "reading": "ころんでもただではおきない",
+    "category": "ことわざ",
+    "planned_date": "2026-12-13",
+    "lesson_group": "keimeikan_p61",
+    "display_order": 3,
+    "answer_note": "2:ウ　3:ア　4:①転んでもただでは起きない　②転んでもただでは起きない　③転んでもただでは起きない　6:イ",
+    "image_filename": "589_転んでもただでは起きない.png"
+  },
+  {
+    "id": "590",
+    "word": "地獄で仏",
+    "reading": "じごくでほとけ",
+    "category": "ことわざ",
+    "planned_date": "2026-12-13",
+    "lesson_group": "keimeikan_p61",
+    "display_order": 4,
+    "answer_note": "2:ア　3:イ　4:①地獄で仏　②地獄で仏　③地獄で仏　6:ウ",
+    "image_filename": "590_地獄で仏.png"
+  },
+  {
+    "id": "591",
+    "word": "せんだんは双葉よりかんばし",
+    "reading": "せんだんはふたばよりかんばし",
+    "category": "ことわざ",
+    "planned_date": "2026-12-13",
+    "lesson_group": "keimeikan_p61",
+    "display_order": 6,
+    "answer_note": "2:イ　3:ウ　4:①せんだんは双葉よりかんばし　②せんだんは双葉よりかんばし　③せんだんは双葉よりかんばし　6:ア",
+    "image_filename": "591_せんだんは双葉よりかんばし.png"
+  },
+  {
+    "id": "592",
+    "word": "そうは問屋がおろさぬ",
+    "reading": "そうはとんやがおろさぬ",
+    "category": "ことわざ",
+    "planned_date": "2026-12-14",
+    "lesson_group": "keimeikan_p61",
+    "display_order": 7,
+    "answer_note": "2:ウ　3:ア　4:①そうは問屋がおろさぬ　②そうは問屋がおろさぬ　③そうは問屋がおろさぬ　6:イ",
+    "image_filename": "592_そうは問屋がおろさぬ.png"
+  },
+  {
+    "id": "593",
+    "word": "備えあれば憂いなし",
+    "reading": "そなえあればうれいなし",
+    "category": "ことわざ",
+    "planned_date": "2026-12-14",
+    "lesson_group": "keimeikan_p61",
+    "display_order": 8,
+    "answer_note": "2:ア　3:イ　4:①備えあれば憂いなし　②備えあれば憂いなし　③備えあれば憂いなし　6:ウ",
+    "image_filename": "593_備えあれば憂いなし.png"
+  },
+  {
+    "id": "594",
+    "word": "対岸の火事",
+    "reading": "たいがんのかじ",
+    "category": "ことわざ",
+    "planned_date": "2026-12-14",
+    "lesson_group": "keimeikan_p61",
+    "display_order": 9,
+    "answer_note": "2:イ　3:ア　4:①対岸の火事　②対岸の火事　③対岸の火事　6:ウ",
+    "image_filename": "594_対岸の火事.png"
+  },
+  {
+    "id": "595",
+    "word": "大は小をかねる",
+    "reading": "だいはしょうをかねる",
+    "category": "ことわざ",
+    "planned_date": "2026-12-15",
+    "lesson_group": "keimeikan_p61",
+    "display_order": 10,
+    "answer_note": "2:イ　3:ウ　4:①大は小をかねる　②大は小をかねる　③大は小をかねる　6:ア",
+    "image_filename": "595_大は小をかねる.png"
+  },
+  {
+    "id": "596",
+    "word": "棚からぼた餅",
+    "reading": "たなからぼたもち",
+    "category": "ことわざ",
+    "planned_date": "2026-12-15",
+    "lesson_group": "keimeikan_p61",
+    "display_order": 12,
+    "answer_note": "2:ウ　3:イ　4:①棚からぼた餅　②棚からぼた餅　③棚からぼた餅　6:ウ",
+    "image_filename": "596_棚からぼた餅.png"
+  },
+  {
+    "id": "597",
+    "word": "玉にきず",
+    "reading": "たまにきず",
+    "category": "ことわざ",
+    "planned_date": "2026-12-15",
+    "lesson_group": "keimeikan_p61",
+    "display_order": 13,
+    "answer_note": "2:ア　3:イ　4:①玉にきず　②玉にきず　③玉にきず　6:ウ",
+    "image_filename": "597_玉にきず.png"
+  },
+  {
+    "id": "598",
+    "word": "提灯に釣り鐘",
+    "reading": "ちょうちんにつりがね",
+    "category": "ことわざ",
+    "planned_date": "2026-12-16",
+    "lesson_group": "keimeikan_p61",
+    "display_order": 15,
+    "answer_note": "2:イ　3:ア　4:①提灯に釣り鐘　②提灯に釣り鐘　③提灯に釣り鐘　6:ウ",
+    "image_filename": "598_提灯に釣り鐘.png"
+  },
+  {
+    "id": "599",
+    "word": "月夜に提灯",
+    "reading": "つきよにちょうちん",
+    "category": "ことわざ",
+    "planned_date": "2026-12-16",
+    "lesson_group": "keimeikan_p61",
+    "display_order": 16,
+    "answer_note": "2:ウ　3:イ　4:①月夜に提灯　②月夜に提灯　③月夜に提灯　6:イ",
+    "image_filename": "599_月夜に提灯.png"
   }
 ]
