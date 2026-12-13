@@ -2769,3 +2769,33 @@ body.keyboard-mode .practice-note {
   .streak-calendar { gap: 3px; }
   .streak-day { font-size: .7rem; }
 }
+/* Kotoba scenery: replace these decorative selectors with background images later. */
+.kotoba-shell {max-width:1200px;padding:24px;color:#302d26;}
+.kotoba-view {min-height:80vh;padding:28px;border:2px solid #756953;border-radius:24px;background:repeating-linear-gradient(7deg,#fffdf3 0px,#f9f3e3 3px,#fffdf3 6px);box-shadow:0 12px 36px #302d2630;}
+.kotoba-view header {display:flex;justify-content:space-between;align-items:center;gap:20px;border-bottom:3px solid #493d32;margin-bottom:24px;}
+.kotoba-view h1 {font-size:clamp(24px,3vw,36px);margin:8px 0 20px;}
+.kotoba-view nav {display:flex;gap:10px;flex-shrink:0;}
+.kotoba-view button {min-height:52px;touch-action:manipulation;white-space:normal;}
+.kotoba-view button:focus-visible,.kotoba-view input:focus-visible {outline:4px solid #ab352c;outline-offset:4px;}
+.kotoba-islands,.kotoba-areas {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding:16px;}
+.kotoba-islands button {border:3px solid #657f64;border-radius:45% 38% 30% 33%;padding:30px;min-height:240px;background:radial-gradient(ellipse at 50% 35%,#eff6cc 25%,#a8cda0 65%,#8bbbc4 66%);box-shadow:0 12px 0 #8bbbc450;}
+.kotoba-view strong,.kotoba-areas span,.kotoba-islands span,.kotoba-road span,.kotoba-road b,.kotoba-road small {display:block;}
+.kotoba-islands strong {font-size:32px;}
+.island-art {font-size:56px;color:#a43e30;}
+.kotoba-areas {grid-template-columns:repeat(3,minmax(0,1fr));}
+.kotoba-areas button {padding:24px;background:#e8edd8;border:2px solid #7b8c6c;}
+.kotoba-areas strong {font-size:24px;}
+.kotoba-road {display:flex;flex-wrap:wrap;gap:30px;align-items:center;min-height:300px;padding:36px 20px;background:repeating-linear-gradient(90deg,transparent 0 65px,#c9c1ae 66px 69px,transparent 70px),linear-gradient(transparent 44%,#ded8c9 44% 62%,transparent 62%);}
+.kotoba-road button {flex:0 1 200px;min-height:180px;border:3px double #84623b;background:repeating-linear-gradient(90deg,#fff5dc,#f6e9c9 5px,#fff5dc 7px);color:#392e23;transform:rotate(-2deg);box-shadow:5px 8px 0 #62543c30;}
+.kotoba-road strong {font-size:28px;}
+.kotoba-road [data-state="学習中"] {background:#dcecf4;border-color:#39718c;}
+.kotoba-road [data-state="復習対象"] {background:#fbe0d6;border-color:#ab352c;}
+.kotoba-road [data-state="習得済み"] {background:#f8e5a3;border-color:#987324;}
+.kotoba-intro,.kotoba-result {text-align:center;padding:48px 20px;}
+.kotoba-question {max-width:850px;margin:auto;}
+.kotoba-question h2 {font-size:clamp(26px,3.2vw,38px);line-height:1.8;margin:24px 0;}
+.kotoba-question form {display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.kotoba-question input {font-size:32px;min-height:72px;min-width:0;flex:1;border:2px solid #78664e;border-radius:12px;background:white;padding:12px;width:100%;}
+#kotoba-feedback {min-height:64px;font-size:22px;line-height:1.6;}
+.kotoba-result button,.kotoba-intro button {margin:12px;}
+@media(max-width:700px){.kotoba-shell,.kotoba-view{padding:14px}.kotoba-view header{align-items:flex-start;flex-direction:column}.kotoba-islands,.kotoba-areas{grid-template-columns:1fr;gap:16px}.kotoba-road button{flex:1 1 140px}.kotoba-question form{display:block}.kotoba-question form button{margin-top:12px}.kotoba-view nav{margin-bottom:12px}}

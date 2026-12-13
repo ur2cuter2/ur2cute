@@ -617,7 +617,8 @@ function buildCompactSaveData() {
     t: todayString(), d: daily, r: retry, c: getDailyCompletedDate(),
     u: currentUserName || getStoredUserName(),
     s: loadStreakState(),
-    p: progress
+    p: progress,
+    ...(typeof Kotoba !== "undefined" ? { k: Kotoba.load() } : {})
   };
 }
 
@@ -644,8 +645,9 @@ function recoverBackupImport() {
   if (IS_TEST_MODE) return;
   const raw = localStorage.getItem(IMPORT_JOURNAL_KEY);
   if (!raw) return;
-  const entries = JSON.parse(raw);
-  const allowed = [STORAGE_KEY,USER_NAME_KEY,STREAK_STORAGE_KEY,DAILY_SET_KEY,RETRY_STORAGE_KEY,DAILY_COMPLETED_KEY];
+  const journal = JSON.parse(raw);
+  const entries = Array.isArray(journal) ? journal : journal?.v===1 ? journal.before : null;
+  const allowed = [STORAGE_KEY,USER_NAME_KEY,STREAK_STORAGE_KEY,DAILY_SET_KEY,RETRY_STORAGE_KEY,DAILY_COMPLETED_KEY,"kanji-de-go-kotoba-v1"];
   if (!Array.isArray(entries) || entries.some(e => !Array.isArray(e) || !allowed.includes(e[0]) || (e[1] !== null && typeof e[1] !== "string"))) throw new Error("復元保存記録が不正です。");
   for (const [k,v] of entries) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k,v); }
   localStorage.removeItem(IMPORT_JOURNAL_KEY);
@@ -660,6 +662,7 @@ function applyCompactSaveData(data) {
   if (!obj(data) || ![1,2,3,4].includes(data.v) || !obj(data.p) || (data.u !== undefined && typeof data.u !== "string")) fail();
   if (data.v >= 2) LearningStreak.validate(data.s,data.v >= 3);
   for (const p of Object.values(data.p)) if (!Array.isArray(p) || ![5,7].includes(p.length) || !p.slice(0,3).every(num) || p[0]>6 || !day(p[3]) || ![0,1].includes(p[4]) || (p.length===7 && (![0,1].includes(p[5]) || !num(p[6])))) fail();
+  const kotobaImport = data.k === undefined ? null : (typeof Kotoba !== "undefined" ? Kotoba.merge(data.k) : (()=>{throw new Error("島めぐりのスクリプトを読み込んでください。");})());
   const input = JSON.parse(JSON.stringify(data));
   let d = input.v===4 ? input.d : null, r = input.v===4 ? input.r : null;
   if (input.v===4) {
@@ -730,10 +733,16 @@ function applyCompactSaveData(data) {
   const completed=[getDailyCompletedDate(),input.c||''].sort().pop();
   const name=currentUserName||getStoredUserName()||input.u?.trim()||'';
   const entries=[[STORAGE_KEY,JSON.stringify(merged)],[STREAK_STORAGE_KEY,JSON.stringify(streak)],[USER_NAME_KEY,name],[DAILY_SET_KEY,d?JSON.stringify(d):null],[RETRY_STORAGE_KEY,r?JSON.stringify(r):null],[DAILY_COMPLETED_KEY,completed||null]];
+  if(kotobaImport) entries.push([Kotoba.KEY,JSON.stringify(kotobaImport)]);
   const before=entries.map(([k])=>[k,localStorage.getItem(k)]);
-  localStorage.setItem(IMPORT_JOURNAL_KEY,JSON.stringify(entries));
-  try {recoverBackupImport();} catch(error) {
-    try {for(const [k,v] of before){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}localStorage.removeItem(IMPORT_JOURNAL_KEY);}catch{/* Journal completes on reload if storage remains unavailable. */}
+  // Journal original bytes so an interrupted or failed import rolls back.
+  // Existing array journals retain their forward-recovery behavior.
+  localStorage.setItem(IMPORT_JOURNAL_KEY,JSON.stringify({v:1,before}));
+  try {
+    for(const [k,v] of entries){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}
+    localStorage.removeItem(IMPORT_JOURNAL_KEY);
+  } catch(error) {
+    try {for(const [k,v] of before){if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}localStorage.removeItem(IMPORT_JOURNAL_KEY);}catch{/* Journal restores original bytes on reload if storage remains unavailable. */}
     throw new Error("保存に失敗しました。空き容量を確認して再読み込みしてください。");
   }
   learningData=merged;currentUserName=name;
@@ -1466,6 +1475,7 @@ function renderHome() {
             ${renderAdventureReport()}
           </div>
         ` : `<button class="primary-button" data-action="start">${waitingForRetry ? "リベンジを始める" : "今日の練習を始める"}</button>`}
+        <button class="secondary-button" data-action="kotoba">ことばの島めぐり</button>
         <button class="secondary-button" data-action="paper">紙テストモード</button>
         <button class="secondary-button" data-action="kanji-cards">漢字カードを見る</button>
         <button class="secondary-button" data-action="data">データ管理</button>
@@ -1473,6 +1483,7 @@ function renderHome() {
     </section>
   `;
 
+  app.querySelector('[data-action="kotoba"]')?.addEventListener("click", () => Kotoba.open());
   const startButton = app.querySelector('[data-action="start"]');
   app.querySelector('[data-action="report-adventure"]')?.addEventListener("click", reportAdventure);
   if (startButton) startButton.addEventListener("click", startPractice);
