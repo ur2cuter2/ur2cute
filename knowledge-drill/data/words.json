@@ -6587,5 +6587,159 @@
     "display_order": 16,
     "answer_note": "2:ウ　3:イ　4:①月夜に提灯　②月夜に提灯　③月夜に提灯　6:イ",
     "image_filename": "599_月夜に提灯.png"
+  },
+  {
+    "id": "600",
+    "word": "月とすっぽん",
+    "reading": "つきとすっぽん",
+    "category": "ことわざ",
+    "planned_date": "2026-12-16",
+    "lesson_group": "keimeikan_p62",
+    "display_order": 1,
+    "answer_note": "2:イ　3:ウ　4:①月とすっぽん　②月とすっぽん　③月とすっぽん　6:ウ",
+    "image_filename": "600_月とすっぽん.png"
+  },
+  {
+    "id": "601",
+    "word": "鶴の一声",
+    "reading": "つるのひとこえ",
+    "category": "ことわざ",
+    "planned_date": "2026-12-17",
+    "lesson_group": "keimeikan_p62",
+    "display_order": 2,
+    "answer_note": "2:ア　3:ア　4:①鶴の一声　②鶴の一声　③鶴の一声　6:イ",
+    "image_filename": "601_鶴の一声.png"
+  },
+  {
+    "id": "602",
+    "word": "鉄は熱いうちに打て",
+    "reading": "てつはあついうちにうて",
+    "category": "ことわざ",
+    "planned_date": "2026-12-17",
+    "lesson_group": "keimeikan_p62",
+    "display_order": 3,
+    "answer_note": "2:ウ　3:イ　4:①鉄は熱いうちに打て　②鉄は熱いうちに打て　③鉄は熱いうちに打て　6:ア",
+    "image_filename": "602_鉄は熱いうちに打て.png"
+  },
+  {
+    "id": "603",
+    "word": "とうふにかすがい",
+    "reading": "とうふにかすがい",
+    "category": "ことわざ",
+    "planned_date": "2026-12-17",
+    "lesson_group": "keimeikan_p62",
+    "display_order": 4,
+    "answer_note": "2:イ　3:ウ　4:①とうふにかすがい　②とうふにかすがい　③とうふにかすがい　6:ウ",
+    "image_filename": "603_とうふにかすがい.png"
+  },
+  {
+    "id": "604",
+    "word": "年寄りの冷水",
+    "reading": "としよりのひやみず",
+    "category": "ことわざ",
+    "planned_date": "2026-12-18",
+    "lesson_group": "keimeikan_p62",
+    "display_order": 5,
+    "answer_note": "2:ア　3:イ　4:①年寄りの冷水　②年寄りの冷水　③年寄りの冷水　6:ア",
+    "image_filename": "604_年寄りの冷水.png"
+  },
+  {
+    "id": "605",
+    "word": "とびがたかを生む",
+    "reading": "とびがたかをうむ",
+    "category": "ことわざ",
+    "planned_date": "2026-12-18",
+    "lesson_group": "keimeikan_p62",
+    "display_order": 6,
+    "answer_note": "2:ウ　3:ア　4:①とびがたかを生む　②とびがたかを生む　③とびがたかを生む　6:イ",
+    "image_filename": "605_とびがたかを生む.png"
+  },
+  {
+    "id": "606",
+    "word": "虎の尾をふむ",
+    "reading": "とらのおをふむ",
+    "category": "ことわざ",
+    "planned_date": "2026-12-18",
+    "lesson_group": "keimeikan_p62",
+    "display_order": 8,
+    "answer_note": "2:イ　3:ウ　4:①虎の尾をふむ　②虎の尾をふむ　③虎の尾をふむ　6:ア",
+    "image_filename": "606_虎の尾をふむ.png"
+  },
+  {
+    "id": "607",
+    "word": "どんぐりのせいくらべ",
+    "reading": "どんぐりのせいくらべ",
+    "category": "ことわざ",
+    "planned_date": "2026-12-19",
+    "lesson_group": "keimeikan_p62",
+    "display_order": 9,
+    "answer_note": "2:ウ　3:ア　4:①どんぐりのせいくらべ　②どんぐりのせいくらべ　③どんぐりのせいくらべ　6:イ",
+    "image_filename": "607_どんぐりのせいくらべ.png"
+  },
+  {
+    "id": "608",
+    "word": "とんびに油揚をさらわれる",
+    "reading": "とんびにあぶらあげをさらわれる",
+    "category": "ことわざ",
+    "planned_date": "2026-12-19",
+    "lesson_group": "keimeikan_p62",
+    "display_order": 10,
+    "answer_note": "2:ア　3:イ　4:①とんびに油揚をさらわれた　②とんびに油揚をさらわれた　③とんびに油揚をさらわれた　6:ウ",
+    "image_filename": "608_とんびに油揚をさらわれる.png"
+  },
+  {
+    "id": "609",
+    "word": "泣き面に蜂",
+    "reading": "なきつらにはち",
+    "category": "ことわざ",
+    "planned_date": "2026-12-19",
+    "lesson_group": "keimeikan_p62",
+    "display_order": 11,
+    "answer_note": "2:イ　3:ア　4:①泣き面に蜂　②泣き面に蜂　③泣き面に蜂　6:ウ",
+    "image_filename": "609_泣き面に蜂.png"
+  },
+  {
+    "id": "610",
+    "word": "情けは人のためならず",
+    "reading": "なさけはひとのためならず",
+    "category": "ことわざ",
+    "planned_date": "2026-12-20",
+    "lesson_group": "keimeikan_p62",
+    "display_order": 13,
+    "answer_note": "2:ウ　3:イ　4:①情けは人のためならず　②情けは人のためならず　③情けは人のためならず　6:ア",
+    "image_filename": "610_情けは人のためならず.png"
+  },
+  {
+    "id": "611",
+    "word": "二度あることは三度ある",
+    "reading": "にどあることはさんどある",
+    "category": "ことわざ",
+    "planned_date": "2026-12-20",
+    "lesson_group": "keimeikan_p62",
+    "display_order": 14,
+    "answer_note": "2:イ　3:ア　4:①二度あることは三度ある　②二度あることは三度ある　③二度あることは三度ある　6:ウ",
+    "image_filename": "611_二度あることは三度ある.png"
+  },
+  {
+    "id": "612",
+    "word": "乗りかかった船",
+    "reading": "のりかかったふね",
+    "category": "ことわざ",
+    "planned_date": "2026-12-20",
+    "lesson_group": "keimeikan_p62",
+    "display_order": 15,
+    "answer_note": "2:ア　3:ウ　4:①乗りかかった船　②乗りかかった船　③乗りかかった船だ　6:イ",
+    "image_filename": "612_乗りかかった船.png"
+  },
+  {
+    "id": "613",
+    "word": "花より団子",
+    "reading": "はなよりだんご",
+    "category": "ことわざ",
+    "planned_date": "2026-12-21",
+    "lesson_group": "keimeikan_p62",
+    "display_order": 16,
+    "answer_note": "2:ウ　3:ア　4:①花より団子　②花より団子　③花より団子　6:ア",
+    "image_filename": "613_花より団子.png"
   }
 ]
