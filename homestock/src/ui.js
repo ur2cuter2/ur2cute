@@ -11,7 +11,7 @@
     missing: '未納', cancelled: '取消済み' };
   const date = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', dateStyle: 'medium', timeStyle: 'short' });
   let data, busy = false, filter = '', form = null, editing = null, userFilter = '', supplierFilter = '';
-  let purchaseDraft = [], countJan = '', countCategory = '', editingCount = false, countReview = false, camera, cameraAttempt = 0;
+  let purchaseDraft = [], countJan = '', countCategory = '', editingCount = false, countReview = false, camera;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   const btn = (label, action, value = '', primary = false) =>
     '<button type="button" class="' + (primary ? 'primary' : '') + '" data-action="' + action + '" data-value="' + esc(value) + '">' + esc(label) + '</button>';
@@ -54,6 +54,7 @@
       + '。換算後 ' + qty(Number(form.amount) * product.units_per_pack, row.unit) : '';
     return '<section id="operation" class="card"><form id="operation-form" class="stack"><h2>' + labels[form.type] + '</h2>'
       + (movement && !lockedCategory ? field('JAN番号（任意）', 'jan', form.jan, 'text', 'inputmode="numeric" maxlength="13" autocomplete="off"')
+      + cameraControls(false)
       + (form.jan ? '<p data-jan-conversion>' + esc(conversion || (knownJan(form.jan) ? (choices.length ? 'このJANを使うカテゴリを選んでください。' : 'このJANに利用できる対応カテゴリがありません。')
         : '未登録のJANです。カテゴリと管理単位を確認してください。')) + '</p>' : '') : '')
       + (lockedCategory || choices.length === 1 ? '<p>' + esc(label(row)) + '</p>' : select('カテゴリ', 'category', options, form.category))
@@ -66,7 +67,7 @@
   }
 
   function home() {
-    return '<section class="hero"><h1>HOME STOCK v0.3.1</h1><div class="grid">' + btn('使ったものを登録', 'start', 'OUT', true)
+    return '<section class="hero"><h1>HOME STOCK v0.3.2</h1><div class="grid">' + btn('使ったものを登録', 'start', 'OUT', true)
       + btn('買ったものを登録', 'start', 'IN') + '<a class="button" href="#stock">在庫を確認</a></div></section>' + operation()
       + '<h2>よく使うもの</h2>' + active().filter(row => row.quick_enabled).map(row =>
         '<button type="button" class="quick" data-action="quick" data-value="' + esc(row.category_id) + '"' + (row.stockout ? ' data-blocked disabled' : '') + '><span>' + esc(label(row))
@@ -272,20 +273,13 @@
     const found = countJan ? scanProduct(countJan, rows, countCategory) : null;
     const category = found ? item(found.category_id) : knownJan(countJan) ? null : item(countCategory);
     const current = rows.find(row => row.category_id === category?.category_id);
-    const report = rows.map(row => '<article class="card"><h3>' + esc(item(row.category_id) ? label(item(row.category_id)) : row.category_id)
-      + '</h3><p>' + esc(countTotal(row) + ' ' + row.unit + (row.packs ? ' ／ パックスキャン' : ' ／ 実数')) + '</p>'
-      + (row.purchase_conditions != null ? '<p>' + esc('購入条件 ' + (row.purchase_conditions || '（空欄）')) + '</p>' : '')
-      + (row.expiry_date != null ? '<p>' + esc('使用期限 ' + (row.expiry_date || '（空欄）')) + '</p>' : '')
-      + (row.packs ?? []).map(pack => '<p>' + esc((pack.product?.product_name ?? data.products.find(product => product.product_id === pack.product_id)?.product_name
-        ?? pack.product_id) + ' × ' + pack.count + 'パック' + (pack.product ? '（新規登録候補）' : '')) + '</p>').join('')
-      + (!countReview ? '<div class="row">' + btn('訂正', 'edit-count', row.category_id) + btn('下書きから外す', 'remove-count', row.category_id) + '</div>' : '') + '</article>').join('');
+    const report = countReport(rows);
     if (countReview) return '<h1>初期棚卸の確認</h1><p>次の実数と商品登録候補をまとめて反映します。</p>'
       + countCandidates(rows).map(product => '<p class="card" data-count-candidate>' + esc(product.product_name + '（JAN ' + product.jan + '） '
         + product.category_ids.map(id => label(item(id))).join('、')) + '</p>').join('') + report
       + '<div class="row">' + btn('一括確定', 'commit-counts', '', true) + btn('入力に戻る', 'review-counts') + '</div>';
     return '<h1>初期棚卸</h1><p>カテゴリごとに実数かパックスキャンを選びます。下書きはこのブラウザで再開できます。</p>'
-      + '<div id="camera-area" class="card stack"><video id="camera" autoplay muted playsinline hidden></video>'
-      + '<div class="row">' + btn('カメラで連続スキャン', 'camera') + btn('カメラ停止', 'stop-camera') + '</div></div>'
+      + cameraControls(true)
       + '<form id="initial-lookup" class="card stack">' + field('JAN（任意）', 'jan', countJan, 'text',
         'inputmode="numeric" pattern="[0-9]{8}|[0-9]{13}" maxlength="13"')
       + select('カテゴリ', 'category', knownJan(countJan) ? toCategoryOptions(janCategories(countJan)) : categoryOptions(), countCategory)
@@ -304,8 +298,22 @@
           : field('確認した実数（' + category.unit + '）', 'quantity', current && !current.packs ? current.quantity : '', 'number', 'min="0" step="1"')
           + '<div class="row"><button value="actual">実数を保存</button>'
           + (countJan ? '<button value="scan">1パックを加算</button>' : '') + '</div>') + '</form>' : '')
-      + '<h2>保存済みの下書き</h2>' + (report || '<p>下書きはありません。</p>')
+      + '<div id="count-draft">' + countDraft(rows, report) + '</div>';
+  }
+
+  function countDraft(rows, report = countReport(rows)) {
+    return '<h2>保存済みの下書き</h2>' + (report || '<p>下書きはありません。</p>')
       + (rows.length ? btn('一括確定の内容を確認', 'review-counts', '', true) : '');
+  }
+
+  function countReport(rows) {
+    return rows.map(row => '<article class="card"><h3>' + esc(item(row.category_id) ? label(item(row.category_id)) : row.category_id)
+      + '</h3><p>' + esc(countTotal(row) + ' ' + row.unit + (row.packs ? ' ／ パックスキャン' : ' ／ 実数')) + '</p>'
+      + (row.purchase_conditions != null ? '<p>' + esc('購入条件 ' + (row.purchase_conditions || '（空欄）')) + '</p>' : '')
+      + (row.expiry_date != null ? '<p>' + esc('使用期限 ' + (row.expiry_date || '（空欄）')) + '</p>' : '')
+      + (row.packs ?? []).map(pack => '<p>' + esc((pack.product?.product_name ?? data.products.find(product => product.product_id === pack.product_id)?.product_name
+        ?? pack.product_id) + ' × ' + pack.count + 'パック' + (pack.product ? '（新規登録候補）' : '')) + '</p>').join('')
+      + (!countReview ? '<div class="row">' + btn('訂正', 'edit-count', row.category_id) + btn('下書きから外す', 'remove-count', row.category_id) + '</div>' : '') + '</article>').join('');
   }
 
   function stageCount(category, mode, product, values = {}) {
@@ -342,51 +350,106 @@
     saveCounts(next);
   }
 
-  function stopCamera() {
-    cameraAttempt++;
-    const stream = camera;
-    camera = null;
-    stream?.getTracks().forEach(track => track.stop());
-    const video = document.querySelector('#camera');
-    if (video) { video.srcObject = null; video.hidden = true; }
+  function cameraControls(continuous) {
+    return '<div id="camera-area" class="stack"><video id="camera" autoplay muted playsinline hidden></video>'
+      + '<p id="camera-status" role="status" hidden></p><div class="row">'
+      + btn(continuous ? 'カメラで連続スキャン' : 'カメラでJANを読む', 'camera')
+      + '<span id="camera-actions" class="row" hidden>' + btn('停止して手入力', 'stop-camera')
+      + (continuous ? btn('同じJANをもう一度読む', 'rearm-camera') : '') + '</span></div></div>';
   }
 
-  async function startCamera() {
-    H.req(navigator.mediaDevices?.getUserMedia && window.BarcodeDetector, 'この環境でJANカメラ読取を使えません。JANまたはカテゴリを手入力してください。');
-    stopCamera();
-    const attempt = cameraAttempt;
-    const formats = (await BarcodeDetector.getSupportedFormats()).filter(format => ['ean_13', 'ean_8'].includes(format));
-    if (attempt !== cameraAttempt) return;
-    H.req(formats.length, 'EAN読取に対応していません。JANまたはカテゴリを手入力してください。');
-    const detector = new BarcodeDetector({ formats });
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-    if (attempt !== cameraAttempt) { stream.getTracks().forEach(track => track.stop()); return; }
-    camera = stream;
-    const video = document.querySelector('#camera');
-    video.hidden = false;
-    video.srcObject = stream;
-    let previous = '', absent = 0;
-    while (camera === stream) {
-      await new Promise(resolve => setTimeout(resolve, 250));
-      if (camera !== stream || video.readyState < 2 || busy || pending()) continue;
-      const [code] = await detector.detect(video);
-      if (camera !== stream) break;
-      if (!code) { if (++absent >= 2) previous = ''; continue; }
-      absent = 0;
-      if (!H.jan(code.rawValue) || code.rawValue === previous) continue;
-      previous = code.rawValue;
-      const product = scanProduct(previous, counts());
-      const row = item(product?.category_id);
-      if (!row?.active || !row.managed || counts().some(entry => entry.category_id === row.category_id && !entry.packs)) {
-        countJan = previous;
-        countCategory = row?.category_id ?? '';
-        stopCamera();
-        render();
-        say('読み取ったJANの対象カテゴリを確認してください。');
-        break;
+  function stopCamera() {
+    const session = camera;
+    if (!session) return;
+    camera = null;
+    session.stream?.getTracks().forEach(track => track.stop());
+    session.video.srcObject = null;
+    session.video.hidden = session.status.hidden = session.actions.hidden = true;
+    session.start.hidden = false;
+  }
+
+  function acceptCameraJan(session, code) {
+    if (!session.continuous) {
+      const input = document.querySelector('#operation-form [name=jan]');
+      input.value = code;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      say('JANを読み取りました。カテゴリと数量を確認してください。');
+      return;
+    }
+    const rows = counts();
+    const product = scanProduct(code, rows);
+    const row = item(product?.category_id);
+    if (!row || rows.some(entry => entry.category_id === row.category_id && !entry.packs)) {
+      countJan = code;
+      countCategory = row?.category_id ?? '';
+      editingCount = false;
+      render();
+      say('読み取ったJANの対象カテゴリを確認してください。');
+      return;
+    }
+    stageCount(row, 'scan', product);
+    document.querySelector('#count-draft').innerHTML = countDraft(counts());
+    session.status.textContent = label(row) + 'を1パック加算しました。同じJANの次のパックを映すときは再読取ボタンを押してください。';
+  }
+
+  async function startCamera(button) {
+    const session = {
+      start: button, video: document.querySelector('#camera'), status: document.querySelector('#camera-status'),
+      actions: document.querySelector('#camera-actions'), continuous: page() === 'initial', seen: new Set()
+    };
+    camera = session;
+    button.hidden = true;
+    session.actions.hidden = session.status.hidden = false;
+    session.status.textContent = 'カメラを起動しています。';
+    say('');
+    try {
+      const Z = window.ZXing;
+      H.req(Z && navigator.mediaDevices?.getUserMedia, 'カメラ読取を利用できません。JANまたはカテゴリを手入力してください。');
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      if (camera !== session) { stream.getTracks().forEach(track => track.stop()); return; }
+      session.stream = stream;
+      const video = session.video;
+      video.muted = true;
+      video.srcObject = stream;
+      video.hidden = false;
+      await video.play();
+      if (camera !== session) return;
+      const formats = [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8];
+      const reader = new Z.MultiFormatReader();
+      reader.setHints(new Map([[Z.DecodeHintType.POSSIBLE_FORMATS, formats]]));
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      session.status.textContent = 'JANを映してください。読めない場合は停止して手入力できます。';
+      let lastRead = performance.now();
+      while (camera === session) {
+        await new Promise(resolve => setTimeout(resolve, 250));
+        if (camera !== session) return;
+        H.req(performance.now() - lastRead < 25000, '新しいJANを読み取れませんでした。カメラを再開するか、JANを手入力してください。');
+        if (video.readyState < 2 || busy || pending()) continue;
+        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+        }
+        context.drawImage(video, 0, 0);
+        let result;
+        try {
+          const source = new Z.HTMLCanvasElementLuminanceSource(canvas);
+          result = reader.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(source)));
+        } catch (error) {
+          if (error instanceof Z.NotFoundException || error instanceof Z.ChecksumException || error instanceof Z.FormatException) continue;
+          throw error;
+        }
+        const code = result.getText();
+        if (!formats.includes(result.getBarcodeFormat()) || !H.jan(code) || (!session.repeat && session.seen.has(code))) continue;
+        session.seen.add(code);
+        session.repeat = false;
+        lastRead = performance.now();
+        acceptCameraJan(session, code);
       }
-      stageCount(row, 'scan', product);
-      say(label(row) + 'を1パック加算しました。次の商品を映してください。');
+    } catch (error) {
+      if (camera !== session) return;
+      stopCamera();
+      say(error.code ? error.message : 'カメラを利用できません。権限を確認するか、JANまたはカテゴリを手入力してください。', true);
     }
   }
 
@@ -635,11 +698,20 @@
   });
 
   let downloads = [];
-  window.addEventListener('pagehide', () => downloads.forEach(url => URL.revokeObjectURL(url)));
+  window.addEventListener('pagehide', () => {
+    stopCamera();
+    downloads.forEach(url => URL.revokeObjectURL(url));
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); });
   document.addEventListener('click', async event => {
     const button = event.target.closest('button[data-action]');
     if (!button || busy) return;
     const { action, value } = button.dataset;
+    if (action === 'stop-camera') {
+      stopCamera();
+      document.querySelector('#initial-lookup [name=jan], #operation-form [name=jan]')?.focus();
+      return;
+    }
     if (action === 'retry') { if (pending()?.owner === data?.actor.user_id) send(null, true); return; }
     if (pending()) return;
     try {
@@ -682,11 +754,13 @@
         const products = countCandidates(rows);
         await send({ type: 'initial_count', products, lines: rows.map(({ products, ...row }) => row) });
       }
-      if (action === 'camera') await startCamera();
-      if (action === 'stop-camera') { stopCamera(); render(); }
+      if (action === 'camera' && !camera) await startCamera(button);
+      if (action === 'rearm-camera' && camera?.seen.size) {
+        camera.repeat = true;
+        camera.status.textContent = '次のパックのJANを映してください。';
+      }
     } catch (error) {
-      if (action === 'camera') stopCamera();
-      say(action === 'camera' && !error.code ? 'カメラを利用できません。権限を確認するか、JANまたはカテゴリを手入力してください。' : error.message, true);
+      say(error.message, true);
     }
     if (action === 'close') { form = editing = null; render(); }
     if (action === 'filter') { filter = value; render(); }
