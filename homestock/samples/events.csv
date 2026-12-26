@@ -1,0 +1,6 @@
+event_id,request_id,timestamp_utc,actor_id,event_type,category_id,product_id,quantity,unit_snapshot,movement_delta,order_id,source,reference_event_id,note,observed_stock,expected_revision
+v2-e0,v2-r0,2026-12-26T00:00:00Z,demo-admin,ADJUST,laundry,,2,袋,2,,count,,架空の初期棚卸,2,INITIAL
+v2-e1,v2-r1,2026-12-26T00:00:00Z,demo-admin,ADJUST,sponge,,0,個,0,,count,,架空の初期棚卸,0,INITIAL
+v2-e2,v2-r2,2026-12-26T00:00:00Z,demo-admin,ADJUST,trash-bag,,3,袋,3,,count,,架空の初期棚卸,3,INITIAL
+v2-e3,v2-r3,2026-12-26T00:00:00Z,demo-admin,ADJUST,battery,,0,本,0,,count,,架空の初期棚卸,0,INITIAL
+v2-e4,v2-r4,2026-12-26T00:00:00Z,demo-admin,ADJUST,bandage,,1,箱,1,,count,,架空の初期棚卸,1,INITIAL

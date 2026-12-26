@@ -1,0 +1,4 @@
+product_id,jan,product_name,category_id,units_per_pack,active,packaging
+demo_laundry,0000000000024,架空 洗濯洗剤 詰替2袋,laundry,2,true,詰替2袋パック
+demo_sponge,0000000000017,架空 スポンジ3個組,sponge,3,true,3個パック
+demo_battery,0000000000031,架空 単三電池4本,battery,4,true,4本パック

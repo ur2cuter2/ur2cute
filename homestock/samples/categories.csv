@@ -1,0 +1,8 @@
+category_id,name,group,unit,stock_policy,reorder_point,target_stock,quick_enabled,active,sort_order,user,preferred_supplier,purchase_conditions,recommended_url,managed,memo,expiry_date
+demo-mask-a,マスク,daily,個,reserve,0,1,false,true,10,利用者A,,,,true,,
+demo-mask-c,マスク,daily,箱,reserve,0,1,false,true,20,利用者C,,,,true,,
+laundry,洗濯洗剤,daily,袋,reserve,0,1,true,true,30,家族共用,,,,true,,
+sponge,スポンジ,daily,個,reserve,0,1,true,true,40,家族共用,,,,true,,
+battery,電池,daily,本,reserve,0,1,false,true,50,家族共用,,,,true,,
+trash-bag,ゴミ袋,daily,袋,reserve,0,1,true,true,60,家族共用,,,,true,,
+bandage,絆創膏,medicine,箱,reserve,0,1,false,true,70,家族共用,,,,true,,
